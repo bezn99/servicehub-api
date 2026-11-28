@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Área do Cliente - ServiceHub</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { background-color: #f4f7f6; display: flex; justify-content: center; min-height: 100vh; margin: 0; }
+        .app-container { width: 100%; max-width: 480px; min-height: 100vh; background-color: #f4f7f6; box-shadow: 0 0 20px rgba(0,0,0,0.1); display: flex; flex-direction: column; }
+        .header { background-color: #0056b3; color: white; padding: 20px; text-align: center; border-bottom-left-radius: 15px; border-bottom-right-radius: 15px; position: relative; }
+        .btn-sair { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); background: none; border: none; color: white; font-weight: bold; cursor: pointer; font-size: 14px; }
+        .content { padding: 20px; flex: 1; overflow-y: auto; }
+        .section-title { font-size: 18px; color: #333; margin-bottom: 15px; font-weight: bold; }
+        .card { background: white; padding: 15px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 15px; border-left: 5px solid #0056b3; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+        .card-header h3 { font-size: 16px; color: #333; }
+        .status { font-size: 12px; font-weight: bold; padding: 4px 8px; border-radius: 4px; color: white; }
+        .status.aberta { background-color: #dc3545; }
+        .status.analise { background-color: #ffc107; color: #000; }
+        .status.concluido { background-color: #28a745; }
+        .card p { font-size: 14px; color: #555; margin-bottom: 5px; line-height: 1.4; }
+        .card p strong { color: #333; }
+        .empty-state { text-align: center; padding: 30px 20px; color: #666; background: white; border-radius: 10px; font-size: 14px; }
+        /* =========================================
+           MODO APRESENTAÇÃO (MOCKUP IPHONE 15 PRO)
+           ========================================= */
+        @media (min-width: 768px) {
+            body {
+                align-items: center; /* Centraliza a "carcaça" no meio do monitor */
+                background-color: #d1d8e0; /* Fundo mais escuro no PC para destacar o celular */
+                padding: 20px;
+            }
+            .app-container {
+                min-height: 800px;
+                height: 800px; /* Altura fixa imitando o formato do celular */
+                max-width: 380px;
+                margin: 0 auto;
+                position: relative;
+                
+                /* Bordas arredondadas e carcaça preta do iPhone */
+                border-radius: 45px;
+                border: 14px solid #111; 
+                box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+                overflow: hidden; /* Faz o conteúdo respeitar os cantos arredondados */
+            }
+            
+            /* Ilha Dinâmica (Dynamic Island) no topo da tela */
+            .app-container::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 50%;
+                transform: translateX(-50%);
+                width: 110px;
+                height: 30px;
+                background-color: #000;
+                border-bottom-left-radius: 18px;
+                border-bottom-right-radius: 18px;
+                z-index: 1000;
+            }
+            
+            /* Ajusta o cabeçalho para não ficar escondido atrás da Ilha Dinâmica */
+            .header {
+                padding-top: 35px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="header">
+            <button onclick="fazerLogout()" class="btn-sair">Sair</button>
+            <div style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+                <span style="font-size: 22px;">⚡</span>
+                <h1 style="font-size: 20px; font-weight: 800;">Service<span style="color: #ff8c00;">Hub</span></h1>
+            </div>
+            <p style="font-size: 12px; margin-top: 5px; opacity: 0.9;">Área do Cliente</p>
+        </div>
+        <div class="content">
+            <h2 class="section-title">Meus Serviços</h2>
+            <div id="lista-os-cliente"><div class="empty-state">A carregar os seus dados...</div></div>
+        </div>
+    </div>
+    <script>
+        const token = localStorage.getItem('servicehub_token');
+        if (!token) window.location.href = 'login.html';
+        function fazerLogout() { localStorage.removeItem('servicehub_token'); window.location.href = 'login.html'; }
+        async function carregarMinhasOS() {
+            try {
+                const response = await fetch('/api/os', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (response.status === 401 || response.status === 403) { fazerLogout(); return; }
+                const ordens = await response.json();
+                const divLista = document.getElementById('lista-os-cliente');
+                if (ordens.length === 0) { divLista.innerHTML = '<div class="empty-state">Você ainda não possui ordens de serviço.</div>'; return; }
+                divLista.innerHTML = ordens.map(os => {
+                    let statusClass = 'aberta'; let avisoPronto = '';
+                    if (os.status === 'Em Análise') statusClass = 'analise';
+                    if (os.status === 'Concluído' || os.status === 'Concluída') {
+                        statusClass = 'concluido';
+                        avisoPronto = `<div style="background-color: #d4edda; color: #155724; padding: 12px; margin-top: 15px; border-radius: 8px; font-size: 14px; text-align: center; border: 1px solid #c3e6cb;"><strong>✅ O seu produto está pronto!</strong><br>Pode vir levantar na nossa loja ou solicitar a entrega.</div>`;
+                    }
+                    return `
+                    <div class="card">
+                        <div class="card-header"><h3>${os.numero}</h3><span class="status ${statusClass}">${os.status}</span></div>
+                        <p><strong>Equipamento:</strong> ${os.equipamento}</p>
+                        <p><strong>Problema:</strong> ${os.problema}</p>
+                        ${os.resolucao ? `<p><strong>Resolução:</strong> ${os.resolucao}</p>` : ''}
+                        ${avisoPronto}
+                        <div style="margin-top: 15px; font-size: 12px; color: #888; text-align: right;">Aberto em: ${new Date(os.data_abertura).toLocaleDateString('pt-BR', {timeZone: 'UTC'})}</div>
+                    </div>`;
+                }).join('');
+            } catch (error) { document.getElementById('lista-os-cliente').innerHTML = '<div class="empty-state">Erro ao carregar os dados.</div>'; }
+        }
+        carregarMinhasOS();
+    </script>
+</body>
+</html>

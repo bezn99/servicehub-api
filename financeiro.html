@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financeiro - ServiceHub</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { background-color: #f4f7f6; display: flex; justify-content: center; min-height: 100vh; margin: 0; }
+        .app-container { width: 100%; max-width: 480px; min-height: 100vh; background-color: #f4f7f6; box-shadow: 0 0 20px rgba(0,0,0,0.1); display: flex; flex-direction: column; }
+        
+        .header { background-color: #0056b3; color: white; padding: 20px; text-align: center; border-bottom-left-radius: 15px; border-bottom-right-radius: 15px; position: relative; }
+        .btn-voltar { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: white; text-decoration: none; font-weight: bold; font-size: 16px; }
+        
+        .content { padding: 20px; flex: 1; overflow-y: auto; }
+        .section-title { font-size: 18px; color: #333; margin-bottom: 15px; font-weight: bold; }
+        
+        /* Estilo dos Cartões de Resumo */
+        .resumo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        .card-resumo { padding: 15px; border-radius: 10px; color: white; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .card-resumo.receita { background-color: #28a745; }
+        .card-resumo.despesa { background-color: #dc3545; }
+        .card-saldo { background-color: #0056b3; padding: 20px; border-radius: 10px; color: white; text-align: center; margin-bottom: 25px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        
+        .valor { font-size: 22px; font-weight: bold; margin-top: 5px; }
+        .titulo-card { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9; }
+
+        /* Formulário de Nova Transação */
+        .form-box { background-color: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; color: #333; font-weight: bold; font-size: 14px; }
+        .form-group input, .form-group select { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 5px; font-size: 16px; background-color: #f9f9f9; }
+        .form-group input:focus, .form-group select:focus { border-color: #0056b3; outline: none; background-color: #fff; }
+        
+        .btn-salvar { display: block; width: 100%; background-color: #ff8c00; color: white; border: none; padding: 15px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        .btn-salvar:disabled { background-color: #999; cursor: not-allowed; }
+        /* =========================================
+           MODO APRESENTAÇÃO (MOCKUP IPHONE 15 PRO)
+           ========================================= */
+        @media (min-width: 768px) {
+            body {
+                align-items: center; /* Centraliza a "carcaça" no meio do monitor */
+                background-color: #d1d8e0; /* Fundo mais escuro no PC para destacar o celular */
+                padding: 20px;
+            }
+            .app-container {
+                min-height: 800px;
+                height: 800px; /* Altura fixa imitando o formato do celular */
+                max-width: 380px;
+                margin: 0 auto;
+                position: relative;
+                
+                /* Bordas arredondadas e carcaça preta do iPhone */
+                border-radius: 45px;
+                border: 14px solid #111; 
+                box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+                overflow: hidden; /* Faz o conteúdo respeitar os cantos arredondados */
+            }
+            
+            /* Ilha Dinâmica (Dynamic Island) no topo da tela */
+            .app-container::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 50%;
+                transform: translateX(-50%);
+                width: 110px;
+                height: 30px;
+                background-color: #000;
+                border-bottom-left-radius: 18px;
+                border-bottom-right-radius: 18px;
+                z-index: 1000;
+            }
+            
+            /* Ajusta o cabeçalho para não ficar escondido atrás da Ilha Dinâmica */
+            .header {
+                padding-top: 35px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="header">
+            <a href="index.html" class="btn-voltar">&lt; Voltar</a>
+            <div style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+                <span style="font-size: 22px;">⚡</span>
+                <h1 style="font-size: 20px; font-weight: 800;">Service<span style="color: #ff8c00;">Hub</span></h1>
+            </div>
+            <p style="font-size: 12px; margin-top: 5px; opacity: 0.9;">Gestão Financeira (Mês Atual)</p>
+        </div>
+
+        <div class="content">
+            <div class="resumo-grid">
+                <div class="card-resumo receita">
+                    <div class="titulo-card">Receitas (R$)</div>
+                    <div class="valor" id="lbl-receitas">0,00</div>
+                </div>
+                <div class="card-resumo despesa">
+                    <div class="titulo-card">Despesas (R$)</div>
+                    <div class="valor" id="lbl-despesas">0,00</div>
+                </div>
+            </div>
+            <div class="card-saldo" id="card-saldo-bg">
+                <div class="titulo-card">Saldo Liquido do Mês (R$)</div>
+                <div class="valor" id="lbl-saldo" style="font-size: 28px;">0,00</div>
+            </div>
+
+            <h2 class="section-title">Lançar Nova Transação</h2>
+            <div class="form-box">
+                <form id="formTransacao">
+                    <div class="form-group">
+                        <label>Tipo de Lançamento:</label>
+                        <select id="tipo" required>
+                            <option value="Receita">Entrada (Receita)</option>
+                            <option value="Despesa">Saída (Despesa)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Descrição (Ex: Conta de Luz, Venda de Capinha):</label>
+                        <input type="text" id="descricao" required placeholder="O que está a pagar/receber?">
+                    </div>
+                    <div class="resumo-grid" style="margin-bottom: 0;">
+                        <div class="form-group">
+                            <label>Valor (R$):</label>
+                            <!-- Alterado de type="number" para type="text" para permitir a vírgula -->
+                            <input type="text" id="valor" inputmode="decimal" required placeholder="Ex: 150,50">
+                        </div>
+                        <div class="form-group">
+                            <label>Data:</label>
+                            <input type="date" id="data_transacao" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Forma de Pagamento:</label>
+                        <select id="forma_pagamento" required>
+                            <option value="Dinheiro">Dinheiro</option>
+                            <option value="Pix">Pix</option>
+                            <option value="Cartão de Crédito">Cartão de Crédito</option>
+                            <option value="Cartão de Débito">Cartão de Débito</option>
+                            <option value="Boleto">Boleto</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-salvar">Registar Transação</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('servicehub_token');
+        if (!token) window.location.href = 'login.html';
+
+        document.getElementById('data_transacao').valueAsDate = new Date();
+
+        const formatarMoeda = (valor) => {
+            return valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        };
+
+        async function carregarResumoMensal() {
+            try {
+                const response = await fetch('/api/financeiro/resumo', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (response.status === 401 || response.status === 403) {
+                    window.location.href = 'login.html'; return;
+                }
+
+                const dados = await response.json();
+                
+                document.getElementById('lbl-receitas').textContent = formatarMoeda(dados.receitas);
+                document.getElementById('lbl-despesas').textContent = formatarMoeda(dados.despesas);
+                document.getElementById('lbl-saldo').textContent = formatarMoeda(dados.saldo);
+
+                const cardSaldo = document.getElementById('card-saldo-bg');
+                if (dados.saldo < 0) {
+                    cardSaldo.style.backgroundColor = '#dc3545';
+                } else {
+                    cardSaldo.style.backgroundColor = '#0056b3';
+                }
+
+            } catch (error) {
+                console.error('Erro ao carregar resumo financeiro.', error);
+            }
+        }
+
+        carregarResumoMensal();
+
+        // Máscara simples para aceitar apenas números, vírgula e ponto
+        document.getElementById('valor').addEventListener('input', function(e) {
+            this.value = this.value.replace(/[^0-9.,]/g, '');
+        });
+
+        document.getElementById('formTransacao').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            const btn = document.querySelector('.btn-salvar');
+            
+            // Pega o valor digitado e troca a vírgula pelo ponto
+            const valorString = document.getElementById('valor').value.replace(',', '.');
+            const valorNumerico = parseFloat(valorString);
+
+            // Validação de segurança para garantir que é um número válido
+            if (isNaN(valorNumerico) || valorNumerico <= 0) {
+                alert('Por favor, insira um valor financeiro válido.');
+                return;
+            }
+
+            btn.disabled = true; 
+            btn.textContent = "A registar...";
+
+            const dados = {
+                tipo: document.getElementById('tipo').value,
+                descricao: document.getElementById('descricao').value.trim(),
+                valor: valorNumerico,
+                data_transacao: document.getElementById('data_transacao').value,
+                forma_pagamento: document.getElementById('forma_pagamento').value
+            };
+
+            try {
+                const resposta = await fetch('/api/financeiro', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(dados)
+                });
+                
+                if(resposta.ok) { 
+                    alert('Transação registada com sucesso!');
+                    document.getElementById('descricao').value = '';
+                    document.getElementById('valor').value = '';
+                    btn.disabled = false; 
+                    btn.textContent = "Registar Transação";
+                    carregarResumoMensal(); 
+                } else { 
+                    alert('Erro ao registar a transação.'); 
+                    btn.disabled = false; 
+                    btn.textContent = "Registar Transação"; 
+                }
+            } catch (erro) { 
+                alert('Erro de conexão com o servidor.'); 
+                btn.disabled = false; 
+                btn.textContent = "Registar Transação"; 
+            }
+        });
+    </script>
+</body>
+</html>

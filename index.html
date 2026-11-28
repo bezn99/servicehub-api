@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Admin - ServiceHub</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { background-color: #f4f7f6; display: flex; justify-content: center; min-height: 100vh; margin: 0; }
+        .app-container { width: 100%; max-width: 480px; min-height: 100vh; background-color: #f4f7f6; box-shadow: 0 0 20px rgba(0,0,0,0.1); display: flex; flex-direction: column; }
+        .header { background-color: #0056b3; color: white; padding: 20px; text-align: center; border-bottom-left-radius: 15px; border-bottom-right-radius: 15px; position: relative; }
+        .btn-sair { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); background: none; border: none; color: white; font-weight: bold; cursor: pointer; font-size: 14px; }
+        
+        .acoes-rapidas { display: flex; gap: 10px; padding: 20px; }
+        .btn-acao { flex: 1; background-color: #ff8c00; color: white; text-align: center; padding: 15px 5px; border-radius: 10px; text-decoration: none; font-weight: bold; font-size: 14px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .btn-acao.secundario { background-color: #17a2b8; }
+        
+        .content { padding: 0 20px 20px 20px; flex: 1; overflow-y: auto; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .section-title { font-size: 18px; color: #333; font-weight: bold; }
+        .btn-ver-todas { font-size: 14px; color: #0056b3; text-decoration: none; font-weight: bold; }
+        .card { background: white; padding: 15px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 15px; border-left: 5px solid #0056b3; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+        .card-header h3 { font-size: 16px; color: #333; }
+        .status { font-size: 12px; font-weight: bold; padding: 4px 8px; border-radius: 4px; color: white; }
+        .status.aberta { background-color: #dc3545; }
+        .status.analise { background-color: #ffc107; color: #000; }
+        .status.concluido { background-color: #28a745; }
+        .card p { font-size: 14px; color: #555; margin-bottom: 5px; line-height: 1.4; }
+        .card p strong { color: #333; }
+        .card-footer { margin-top: 15px; font-size: 12px; color: #888; display: flex; justify-content: space-between; align-items: center; }
+        .btn-editar { background-color: #0056b3; color: white; text-decoration: none; padding: 6px 12px; border-radius: 5px; font-weight: bold; font-size: 13px; }
+        .empty-state { text-align: center; padding: 30px 20px; color: #666; background: white; border-radius: 10px; font-size: 14px; }
+        /* =========================================
+           MODO APRESENTAÇÃO (MOCKUP IPHONE 15 PRO)
+           ========================================= */
+        @media (min-width: 768px) {
+            body {
+                align-items: center; /* Centraliza a "carcaça" no meio do monitor */
+                background-color: #d1d8e0; /* Fundo mais escuro no PC para destacar o celular */
+                padding: 20px;
+            }
+            .app-container {
+                min-height: 800px;
+                height: 800px; /* Altura fixa imitando o formato do celular */
+                max-width: 380px;
+                margin: 0 auto;
+                position: relative;
+                
+                /* Bordas arredondadas e carcaça preta do iPhone */
+                border-radius: 45px;
+                border: 14px solid #111; 
+                box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+                overflow: hidden; /* Faz o conteúdo respeitar os cantos arredondados */
+            }
+            
+            /* Ilha Dinâmica (Dynamic Island) no topo da tela */
+            .app-container::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 50%;
+                transform: translateX(-50%);
+                width: 110px;
+                height: 30px;
+                background-color: #000;
+                border-bottom-left-radius: 18px;
+                border-bottom-right-radius: 18px;
+                z-index: 1000;
+            }
+            
+            /* Ajusta o cabeçalho para não ficar escondido atrás da Ilha Dinâmica */
+            .header {
+                padding-top: 35px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="header">
+            <button onclick="fazerLogout()" class="btn-sair">Sair</button>
+            <div style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+                <span style="font-size: 22px;">⚡</span>
+                <h1 style="font-size: 20px; font-weight: 800;">Service<span style="color: #ff8c00;">Hub</span></h1>
+            </div>
+            <p style="font-size: 12px; margin-top: 5px; opacity: 0.9;">Painel do Administrador</p>
+        </div>
+        
+        <!-- AQUI ESTÁ O NOVO BOTÃO DE CAIXA/FINANCEIRO -->
+        <div class="acoes-rapidas">
+            <a href="nova_os.html" class="btn-acao">+ Nova OS</a>
+            <a href="clientes.html" class="btn-acao secundario">Clientes</a>
+            <a href="financeiro.html" class="btn-acao" style="background-color: #28a745;">Caixa</a>
+        </div>
+
+        <div class="content">
+            <div class="section-header">
+                <h2 class="section-title">OS Recentes</h2>
+                <a href="todas_os.html" class="btn-ver-todas">Ver Todas &gt;</a>
+            </div>
+            <div id="lista-os-recentes">
+                <div class="empty-state">A carregar serviços...</div>
+            </div>
+        </div>
+    </div>
+    <script>
+        const token = localStorage.getItem('servicehub_token');
+        if (!token) window.location.href = 'login.html';
+        
+        function fazerLogout() {
+            localStorage.removeItem('servicehub_token');
+            window.location.href = 'login.html';
+        }
+        
+        async function carregarOSRecentes() {
+            try {
+                const response = await fetch('/api/os', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (response.status === 401 || response.status === 403) { fazerLogout(); return; }
+                
+                const ordens = await response.json();
+                const divLista = document.getElementById('lista-os-recentes');
+                
+                if (ordens.length === 0) {
+                    divLista.innerHTML = '<div class="empty-state">Nenhuma ordem de serviço cadastrada.</div>';
+                    return;
+                }
+                
+                const recentes = ordens.slice(0, 4);
+                divLista.innerHTML = recentes.map(os => {
+                    let statusClass = 'aberta';
+                    if (os.status === 'Em Análise') statusClass = 'analise';
+                    if (os.status === 'Concluído' || os.status === 'Concluída') statusClass = 'concluido';
+                    return `
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>${os.numero}</h3>
+                            <span class="status ${statusClass}">${os.status}</span>
+                        </div>
+                        <p><strong>Cliente:</strong> ${os.cliente_nome}</p>
+                        <p><strong>Equipamento:</strong> ${os.equipamento}</p>
+                        <div class="card-footer">
+                            <span>Aberto em: ${new Date(os.data_abertura).toLocaleDateString('pt-BR', {timeZone: 'UTC'})}</span>
+                            <a href="editar_os.html?id=${os.id}" class="btn-editar">Editar</a>
+                        </div>
+                    </div>
+                    `;
+                }).join('');
+            } catch (error) { document.getElementById('lista-os-recentes').innerHTML = '<div class="empty-state">Erro ao carregar dados.</div>'; }
+        }
+        carregarOSRecentes();
+    </script>
+</body>
+</html>

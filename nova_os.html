@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova OS - ServiceHub</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { background-color: #f4f7f6; display: flex; justify-content: center; min-height: 100vh; margin: 0; }
+        .app-container { width: 100%; max-width: 480px; min-height: 100vh; background-color: #ffffff; box-shadow: 0 0 20px rgba(0,0,0,0.1); display: flex; flex-direction: column; }
+        .header { background-color: #0056b3; color: white; padding: 20px; text-align: center; border-bottom-left-radius: 15px; border-bottom-right-radius: 15px; position: relative; }
+        .btn-voltar { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: white; text-decoration: none; font-weight: bold; font-size: 16px; }
+        .content { padding: 20px; flex: 1; overflow-y: auto; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; color: #333; font-weight: bold; font-size: 14px; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 5px; font-size: 16px; background-color: #f9f9f9; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #0056b3; outline: none; background-color: #fff; }
+        .linha-cliente { display: flex; gap: 10px; }
+        .linha-cliente select { flex: 1; }
+        .btn-novo-cliente { background-color: #17a2b8; color: white; border: none; padding: 0 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .btn-salvar { display: block; width: 100%; background-color: #28a745; color: white; border: none; padding: 15px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 25px; transition: 0.3s; }
+        .btn-salvar:disabled { background-color: #999; cursor: not-allowed; }
+        /* =========================================
+           MODO APRESENTAÇÃO (MOCKUP IPHONE 15 PRO)
+           ========================================= */
+        @media (min-width: 768px) {
+            body {
+                align-items: center; /* Centraliza a "carcaça" no meio do monitor */
+                background-color: #d1d8e0; /* Fundo mais escuro no PC para destacar o celular */
+                padding: 20px;
+            }
+            .app-container {
+                min-height: 800px;
+                height: 800px; /* Altura fixa imitando o formato do celular */
+                max-width: 380px;
+                margin: 0 auto;
+                position: relative;
+                
+                /* Bordas arredondadas e carcaça preta do iPhone */
+                border-radius: 45px;
+                border: 14px solid #111; 
+                box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+                overflow: hidden; /* Faz o conteúdo respeitar os cantos arredondados */
+            }
+            
+            /* Ilha Dinâmica (Dynamic Island) no topo da tela */
+            .app-container::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 50%;
+                transform: translateX(-50%);
+                width: 110px;
+                height: 30px;
+                background-color: #000;
+                border-bottom-left-radius: 18px;
+                border-bottom-right-radius: 18px;
+                z-index: 1000;
+            }
+            
+            /* Ajusta o cabeçalho para não ficar escondido atrás da Ilha Dinâmica */
+            .header {
+                padding-top: 35px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="header">
+            <a href="index.html" class="btn-voltar">&lt; Voltar</a>
+            <div style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+                <span style="font-size: 22px;">⚡</span>
+                <h1 style="font-size: 20px; font-weight: 800;">Service<span style="color: #ff8c00;">Hub</span></h1>
+            </div>
+            <p style="font-size: 12px; margin-top: 5px; opacity: 0.9;">Nova Ordem de Serviço</p>
+        </div>
+        <div class="content">
+            <form id="formOS">
+                <div class="form-group">
+                    <label>Vincular Cliente:</label>
+                    <div class="linha-cliente">
+                        <select id="cliente_id" required><option value="">Carregando clientes...</option></select>
+                        <button type="button" class="btn-novo-cliente" onclick="window.location.href='cadastro.html?origem=nova_os'">+ Novo</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Equipamento (Tipo/Modelo):</label>
+                    <input type="text" id="equipamento" required minlength="3" placeholder="Ex: Notebook Dell Inspiron">
+                </div>
+                <div class="form-group">
+                    <label>Problema Relatado:</label>
+                    <textarea id="problema" rows="4" required minlength="5" placeholder="Descreva o problema..."></textarea>
+                </div>
+                <button type="submit" class="btn-salvar">Salvar Ordem de Serviço</button>
+            </form>
+        </div>
+    </div>
+    <script>
+        const token = localStorage.getItem('servicehub_token');
+        if (!token) window.location.href = 'login.html';
+        async function carregarClientesDropdown() {
+            try {
+                const resposta = await fetch('/api/clientes', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (resposta.status === 401 || resposta.status === 403) { window.location.href = 'login.html'; return; }
+                const clientes = await resposta.json();
+                const select = document.getElementById('cliente_id');
+                select.innerHTML = '<option value="">Selecione um cliente...</option>';
+                clientes.forEach(cliente => {
+                    const option = document.createElement('option');
+                    option.value = cliente.id; 
+                    option.textContent = cliente.nome;
+                    select.appendChild(option);
+                });
+            } catch (erro) { document.getElementById('cliente_id').innerHTML = '<option value="">Erro ao carregar</option>'; }
+        }
+        carregarClientesDropdown();
+        document.getElementById('formOS').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            const cliente_id = document.getElementById('cliente_id').value;
+            const equipamento = document.getElementById('equipamento').value.trim();
+            const problema = document.getElementById('problema').value.trim();
+            if (!cliente_id || !equipamento || !problema) { alert('Todos os campos são obrigatórios.'); return; }
+            const btn = document.querySelector('.btn-salvar');
+            btn.disabled = true; btn.textContent = "Salvando...";
+            const numeroOSAleatorio = "OS-" + Math.floor(Math.random() * 10000).toString().padStart(4, '0');
+            const dados = { numero: numeroOSAleatorio, cliente_id, equipamento, problema };
+            try {
+                const resposta = await fetch('/api/os', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(dados)
+                });
+                if(resposta.ok) { alert('Ordem de Serviço criada!'); window.location.href = 'index.html'; }
+                else { alert('Erro ao salvar.'); btn.disabled = false; btn.textContent = "Salvar Ordem de Serviço"; }
+            } catch (erro) { alert('Erro de conexão.'); btn.disabled = false; btn.textContent = "Salvar Ordem de Serviço"; }
+        });
+    </script>
+</body>
+</html>

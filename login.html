@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - ServiceHub</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { background-color: #f4f7f6; display: flex; justify-content: center; min-height: 100vh; margin: 0; }
+        .app-container { width: 100%; max-width: 480px; min-height: 100vh; background-color: #ffffff; display: flex; flex-direction: column; justify-content: center; padding: 30px; }
+        .logo-area { text-align: center; margin-bottom: 40px; }
+        .logo-area span { font-size: 40px; }
+        .logo-area h1 { font-size: 32px; font-weight: 800; color: #333; margin-top: 10px; }
+        .logo-area h1 span { color: #ff8c00; }
+        .logo-area p { font-size: 12px; font-weight: bold; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+        .form-group { margin-bottom: 20px; position: relative; }
+        .form-group label { display: block; margin-bottom: 8px; color: #555; font-weight: bold; font-size: 14px; }
+        .form-group input { width: 100%; padding: 15px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; background-color: #f9f9f9;}
+        .form-group input:focus { border-color: #0056b3; outline: none; background-color: #fff; }
+        .btn-toggle-senha { position: absolute; right: 15px; top: 38px; background: none; border: none; font-size: 18px; cursor: pointer; color: #666; }
+        .btn-login { width: 100%; background-color: #0056b3; color: white; border: none; padding: 15px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; transition: 0.3s; }
+        .btn-login:disabled { background-color: #999; }
+        #msg-erro { color: #dc3545; font-size: 14px; text-align: center; margin-top: 15px; display: none; font-weight: bold; }
+        /* =========================================
+           MODO APRESENTAÇÃO (MOCKUP IPHONE 15 PRO)
+           ========================================= */
+        @media (min-width: 768px) {
+            body {
+                align-items: center; /* Centraliza a "carcaça" no meio do monitor */
+                background-color: #d1d8e0; /* Fundo mais escuro no PC para destacar o celular */
+                padding: 20px;
+            }
+            .app-container {
+                min-height: 800px;
+                height: 800px; /* Altura fixa imitando o formato do celular */
+                max-width: 380px;
+                margin: 0 auto;
+                position: relative;
+                
+                /* Bordas arredondadas e carcaça preta do iPhone */
+                border-radius: 45px;
+                border: 14px solid #111; 
+                box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+                overflow: hidden; /* Faz o conteúdo respeitar os cantos arredondados */
+            }
+            
+            /* Ilha Dinâmica (Dynamic Island) no topo da tela */
+            .app-container::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 50%;
+                transform: translateX(-50%);
+                width: 110px;
+                height: 30px;
+                background-color: #000;
+                border-bottom-left-radius: 18px;
+                border-bottom-right-radius: 18px;
+                z-index: 1000;
+            }
+            
+            /* Ajusta o cabeçalho para não ficar escondido atrás da Ilha Dinâmica */
+            .header {
+                padding-top: 35px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="logo-area">
+            <span>⚡</span>
+            <h1>Service<span>Hub</span></h1>
+            <p>Gestão & Tecnologia</p>
+        </div>
+        <form id="formLogin">
+            <div class="form-group">
+                <label>E-mail ou Usuário</label>
+                <input type="email" id="email" required placeholder="Digite seu e-mail">
+            </div>
+            <div class="form-group">
+                <label>Senha</label>
+                <input type="password" id="senha" required>
+                <button type="button" class="btn-toggle-senha" onclick="toggleSenha()">👁️</button>
+            </div>
+            <button type="submit" class="btn-login" id="btnSubmit">Entrar</button>
+            <p id="msg-erro">Usuário ou senha incorretos.</p>
+            <div style="text-align: center; margin-top: 25px; border-top: 1px solid #ddd; padding-top: 20px;">
+                <p style="color: #666; font-size: 14px; margin-bottom: 10px;">É cliente e não tem acesso?</p>
+                <a href="registrar.html" style="color: #0056b3; font-weight: bold; text-decoration: none; font-size: 15px;">Criar uma conta</a>
+            </div>
+        </form>
+    </div>
+    <script>
+        function toggleSenha() {
+            const input = document.getElementById('senha');
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+        document.getElementById('formLogin').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btnSubmit');
+            const erroMsg = document.getElementById('msg-erro');
+            btn.disabled = true;
+            btn.textContent = "Validando...";
+            erroMsg.style.display = 'none';
+            const dados = { email: document.getElementById('email').value, senha: document.getElementById('senha').value };
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(dados)
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    localStorage.setItem('servicehub_token', data.token);
+                    window.location.href = data.perfil === 'ADM' ? 'index.html' : 'painel_cliente.html';
+                } else {
+                    erroMsg.textContent = data.error;
+                    erroMsg.style.display = 'block';
+                    btn.disabled = false;
+                    btn.textContent = "Entrar";
+                }
+            } catch (error) {
+                erroMsg.textContent = "Erro de conexão com o servidor.";
+                erroMsg.style.display = 'block';
+                btn.disabled = false;
+                btn.textContent = "Entrar";
+            }
+        });
+    </script>
+</body>
+</html>
